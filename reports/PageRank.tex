@@ -1,0 +1,640 @@
+% Compile twice with pdfLaTeX. Keep PageRank-FR.pdf in the same folder.
+% To compile the English part alone, define \EnglishOnly before input.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,top=24mm,bottom=24mm,headheight=23pt,headsep=20pt,footskip=32pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,txfonts,dsfont}
+\usepackage{microtype,booktabs,tikz,titlesec,fancyhdr,listings,enumitem}
+\usepackage{pdfpages}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{172D43}
+\definecolor{teal}{HTML}{006B68}
+\definecolor{muted}{HTML}{445B6D}
+\definecolor{hair}{HTML}{C8D7DB}
+\definecolor{rust}{HTML}{AE4D21}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Minghe Zhang and Yijie Zheng},pdftitle={A Study of the PageRank Algorithm},pdfsubject={PageRank, Markov chains and power iteration}]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.8pt plus 1pt minus 1pt}
+\linespread{1.075}
+\raggedbottom
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{ink}A Study of the PageRank Algorithm}
+\fancyhead[R]{\sffamily\small\color{muted}Minghe Zhang \enspace / \enspace Yijie Zheng}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}UVSQ \enspace / \enspace Universit\'e Paris-Saclay}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{hair}\leaders\hrule height .6pt\hfill}}
+\fancypagestyle{opening}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
+\titleformat{\section}{\sffamily\bfseries\color{ink}\fontsize{18}{21}\selectfont}{\textcolor{teal}{\thesection}}{.7em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{ink}}{\textcolor{teal}{\thesubsection}}{.75em}{}
+\titlespacing*{\section}{0pt}{13pt}{5pt}
+\titlespacing*{\subsection}{0pt}{11pt}{3pt}
+\newcommand{\lead}[1]{\textcolor{ink}{\textbf{#1}}\enspace}
+\newcommand{\captext}[2]{\par{\small\sffamily\color{muted}\textcolor{teal}{\bfseries #1}\enspace #2\par}}
+\newcommand{\PR}{PR}
+\newcommand{\ind}{\mathds{1}}
+\newcommand{\hv}{\begin{pmatrix}h(1)\\h(2)\\h(3)\\h(4)\end{pmatrix}}
+\newcommand{\pv}{\begin{pmatrix}PR(1)\\PR(2)\\PR(3)\\PR(4)\\PR(5)\\PR(6)\end{pmatrix}}
+\newcommand{\nv}{\begin{pmatrix}PR(1)\\PR(2)\\PR(3)\\\vdots\\PR(n)\end{pmatrix}}
+\newcommand{\sv}{\begin{pmatrix}0\\0\\0\\4\\2\\3\end{pmatrix}}
+\newcommand{\linkmatrix}[1]{\begin{pmatrix}
+0&#1&\third&0&0&0\\ \half&#1&\third&0&0&0\\\half&#1&0&0&0&0\\
+0&#1&0&0&\half&1\\0&#1&\third&\half&0&0\\0&#1&0&\half&\half&0
+\end{pmatrix}}
+\newcommand{\om}{\norm{x_k}_1}
+\newcommand{\eigen}{\left(\frac{x_k}{\om}\right)}
+\newcommand{\prvec}{(PR(1),PR(2),\ldots PR(N))^T}
+\newcommand{\cellcoef}[3]{\frac{1}{#1}\ind_{#2\to #3}}
+\newcommand{\scell}[2]{\cellcoef{d_{#1}}{#1}{#2}}
+\newcommand{\pcell}[2]{\frac{PR(#1)}{d_{#1}}\ind_{#1\to #2}}
+\newcommand{\scellprev}[1]{\cellcoef{d_{n-1}}{(n-1)}{#1}}
+\newcommand{\lab}[1]{\par\medskip{\sffamily\bfseries\color{ink}#1\par}\smallskip}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\tp}{^{\mathsf T}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\lone}[1]{\norm{#1}_1}
+\newcommand{\half}{\tfrac{1}{2}}
+\newcommand{\third}{\tfrac{1}{3}}
+\newcommand{\sixth}{\tfrac{1}{6}}
+\newcommand{\prob}{\tfrac{1}{40}}
+\newcommand{\nine}{\tfrac{9}{20}}
+\newcommand{\algo}[2]{\par\smallskip{\sffamily\bfseries\color{ink}\textcolor{teal}{Algorithm #1}\enspace #2\par}\vspace{-5pt}{\color{hair}\hrule}\smallskip}
+\setlist{leftmargin=1.6em,itemsep=4pt,topsep=3pt,parsep=0pt}
+\tikzset{page/.style={circle,draw=teal,line width=.9pt,fill=teal!5,minimum size=8.5mm,inner sep=0pt,font=\sffamily\bfseries\color{ink}},link/.style={-{Stealth[length=2.1mm]},line width=.77pt,draw=ink,shorten >=1.6pt,shorten <=1.6pt},both/.style={link,Stealth-Stealth}}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\begin{document}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\thispagestyle{opening}
+\pdfbookmark[0]{A Study of the PageRank Algorithm}{english}
+{\sffamily\bfseries\small\color{teal}\MakeUppercase{Computer algebra}\quad / \quad\MakeUppercase{Master's project report}\par}
+\vspace{4pt}
+\ifdefined\EnglishOnly
+{\sffamily\bfseries\fontsize{24}{34}\selectfont\color{ink}A Study of the PageRank Algorithm\par}
+{\sffamily\large\color{muted}English translation\par}
+\else
+{\sffamily\bfseries\fontsize{30}{34}\selectfont\color{ink}PageRank\hspace{.27em}\raisebox{-3pt}{\includegraphics[height=25pt]{title-zh.pdf}}\par}
+{\sffamily\bfseries\large\color{ink}A Study of the PageRank Algorithm\par}
+\fi
+{\large Minghe Zhang \enspace and \enspace Yi{}jie Zheng\par}
+{\sffamily\small\color{muted}Originally written in French.\ifdefined\EnglishOnly\else\ \hyperlink{page.16}{Read the original French report on page 16.}\fi\par}
+\vspace{3pt}{\color{teal}\hrule height 1pt}
+\begingroup
+\small\linespread{1.02}\selectfont
+\noindent{\sffamily\bfseries\color{teal}Abstract}\enspace
+We model PageRank as the stationary distribution of a random walk on a directed graph. Two examples illustrate the limitations of counting incoming links and the risk of trapping the walk in a closed group of pages. Using the Perron--Frobenius theorem, we show that uniform random jumps guarantee a unique, strictly positive stationary distribution. We analyse the rate of convergence of the power method and test a dense matrix implementation on three random graphs. The 10,000-page graph required the fewest iterations but had the longest runtime, reflecting the quadratic cost of each matrix--vector product.\par
+\endgroup
+\section{Introduction}
+Larry Page developed PageRank to rank web pages in Google's search results. It became one of the main ranking methods used by the Google search engine.
+
+In this algorithm, we view the web as a directed graph and the links between pages as its edges. Hyperlinks carry information. A link is an indication of quality, so indexing a page should take account of the links pointing to it.
+
+To rank web pages by importance, we assign each page a score based on the structure of the web graph. We then order the pages by score, with the most important page receiving the highest score.
+
+The principle is to give higher scores to pages that receive many links from authoritative pages with few outgoing links.
+
+PageRank is based on the \emph{random surfer model}, which describes a user who follows hyperlinks at random. We assume that the user chooses an initial page at random and follows links until reaching a page with no outgoing links. The user then starts again from another page, chosen independently of all the pages already visited.
+
+We can formulate PageRank as the problem of finding the stationary distribution of a Markov chain. In practice, it is more efficient to approximate the solution than to compute it exactly. The properties of eigenvectors and irreducible matrices provide a way to do this.
+
+\section{Example I. A first approach to scoring a web page}
+We represent the web by a directed graph $G=(V,E)$.
+\begin{itemize}
+\item The set $V$ is the finite set of vertices of the graph. Its elements are the numbers assigned to the pages, of the form $\{1,2,\ldots,N\}$.
+\item The set $E$ is a subset of $\mathcal{P}_2(V)$ representing the edges, or arcs. The edge $(i,j)$, denoted by $i\to j$, belongs to $E$ if page $i$ contains a link pointing to page $j$.
+\end{itemize}
+In our model, we assume that there is at most one arrow in a given direction between two distinct vertices and that no arrow points back to its own vertex.
+
+\vfill
+{\color{hair}\hrule}
+\smallskip
+{\sffamily\small\color{muted}
+\textbf{\color{teal}Contents}\quad
+\hyperlink{four}{Four pages\enspace 2}\quad
+\hyperlink{six}{Six pages\enspace 5}\quad
+\hyperlink{general}{General case\enspace 9}\quad
+\hyperlink{end}{Conclusion\enspace 13}\quad
+\hyperlink{python}{Code\enspace 14}\par}
+
+\newpage
+\hypertarget{four}{}
+\subsection*{The adjacency and transition matrices}
+We can also represent the web graph by its adjacency matrix $A_G$, an $n\times n$ matrix defined by
+\[
+a_{ij}=\begin{cases}
+1 & \text{if there is a link from }i\text{ to }j,\\
+0 & \text{otherwise.}
+\end{cases}
+\]
+\lead{Remark.}If we define the number of incoming links for a page $i$ by $d_i=\sum_j a_{ij}$, we obtain the transition matrix $P=(\frac{a_{ij}}{d_i})_{ij}$, where $p_{ij}$ is the transition probability, that is, the probability of moving from $j$ to $i$. We have $\sum_j p_{ij}=1$.
+
+We illustrate a web of four pages by a graph with four vertices.
+\begin{center}
+\begin{tikzpicture}
+\node[page] (a) at (0,2.05) {1};\node[page] (b) at (0,0) {2};
+\node[page] (c) at (2.15,2.05) {3};\node[page] (d) at (2.15,0) {4};
+\draw[link] (a)--(b);\draw[both] (a)--(c);\draw[both] (a)--(d);
+\draw[link] (b)--(c);\draw[link] (b)--(d);\draw[link] (d)--(c);
+\end{tikzpicture}
+\par{\small\sffamily\color{muted}A web with four pages}
+\end{center}
+\[
+G=\{\{1,2,3,4\},\{\{1,2\},\{1,3\},\{1,4\},\{2,3\},\{2,4\},\{3,1\},\{4,1\},\{4,3\}\}
+\]
+The adjacency matrix of $G$ is
+\[
+\begin{pmatrix}
+0&1&1&1\\0&0&1&1\\1&0&0&0\\1&0&1&0
+\end{pmatrix}
+\]
+and its transition matrix is
+\[
+\begin{pmatrix}
+0&\third&\third&\third\\0&0&\half&\half\\1&0&0&0\\\half&0&\half&0
+\end{pmatrix}.
+\]
+To rank pages $1,2,3,4$, we first count the pages pointing to the page we wish to evaluate. We define a function $f:V\to\mathbb{Q}^{+}$. For a page $i$, $f(i)$ denotes the number of pages pointing to $i$.
+
+\newpage
+\subsection*{Three ways of assigning a score}
+In this example we find
+\[
+ f(1)=2,\quad f(2)=1,\quad f(3)=3,\quad f(4)=2.
+\]
+\begin{center}
+\begin{tabular}{lcccc}\toprule
+Page&1&2&3&4\\\midrule
+Ranking given by the function $f$&2&1&3&2\\\bottomrule
+\end{tabular}
+\end{center}
+The ranking given by $f$ depends on the number of pages pointing to the target page. This is insufficient because creating unimportant pages that link to a particular page can improve its ranking.
+
+We next take into account the importance of the pages that link to the page under consideration. Suppose that importance is a quality that an important page can pass on to the pages it links to. We define a function $g:V\to\mathbb{Q}^{+}$. For each page $i$, $g(i)$ denotes the sum of the scores of the pages pointing to $i$.
+
+The system of equations for $g$ is
+\[
+ \forall i\in V,\qquad g(i)=\sum_{j\to i}g(j).
+\]
+Substituting $1,2,3,4$ in our example, we find that the system has no solution. We cannot rank the pages using $g$.
+
+Moreover, if we assume only that a page passes on its importance to other pages, we implicitly assume that it passes the same amount to each of them. This is unreasonable in practice. Consider two equally important pages $i$ and $j$. Page $i$ links to just one page, while page $j$ links to several. When evaluating the pages to which $i$ and $j$ point, it would be unfair to give their respective links the same weight simply because $i$ and $j$ are equally important.
+
+To improve on the preceding method, we also consider the number of incoming links for a page $j$, denoted by $d_j$. The importance that a page passes on is divided equally among the pages to which it points. We define the function $h:V\to\mathbb{Q}^{+}$ by
+\begin{equation}\label{eq:share}
+ \forall i\in V,\qquad h(i)=\sum_{j\to i}\frac{h(j)}{d_j}.
+\end{equation}
+Let $j$ be a page pointing to $i$. The score of $j$ is $h(j)$. Since $j$ points to $d_j$ pages in all, we divide $h(j)$ by $d_j$ to express the importance that $j$ gives to each destination. If $j$ points to $i$, we add $\frac{h(j)}{d_j}$ to $h(i)$ to account for the importance passed from page $j$ to page $i$.
+
+In our example we count
+\[
+ d_1=3,\qquad d_2=2,\qquad d_3=1,\qquad d_4=2.
+\]
+
+\newpage
+\subsection*{The linear system for the four pages}
+Taking the links between all the pages into account gives the following linear system.
+\[
+\left\{\begin{array}{@{}l@{\quad}l@{\quad}l@{\quad}l@{\;}l}
+&&h(3)&+\half h(4)&=h(1)\\
+\third h(1)&&&&=h(2)\\
+\third h(1)&+\half h(2)&&+\half h(4)&=h(3)\\
+\third h(1)&+\half h(2)&&&=h(4)
+\end{array}\right.
+\]
+This system is equivalent to an equation of the form $S_GX=X$.
+\[
+\begin{pmatrix}
+0&0&1&\half\\\third&0&0&0\\\third&\half&0&\half\\\third&\half&0&0
+\end{pmatrix}
+\hv=\hv
+\]
+We find that $\displaystyle\hv$ is collinear with $\displaystyle\begin{pmatrix}12\\4\\3\\6\end{pmatrix}$. Hence the ranking given by $h$ is
+\begin{center}
+\begin{tabular}{lcccc}\toprule
+Page&1&2&3&4\\\midrule
+Ranking given by the function $h$&1&4&3&2\\\bottomrule
+\end{tabular}
+\end{center}
+\lead{Remark.}The matrix $S_G$ is the transpose of the transition matrix of $G$. It is defined by
+\[
+ S_G=\left(\frac{1}{d_j}\ind_{j\to i}\right)_{i,j}.
+\]
+The matrix $S_G$ has size $n\times n$. Its diagonal entries are all zero and the entries in each column sum to $1$.
+
+The system of equations~\eqref{eq:share} gives us a first idea of how to compute the score of a page on the web. This is the idea used in the PageRank algorithm.
+
+From now on we replace the function $h$ by $PR$ (the PageRank value). The $PR$ value of a page depends on the pages pointing to it.
+
+\section{Example II. A graph that is not strongly connected}
+\lead{Definition.}A matrix is \emph{reducible} if there exist a permutation matrix $\Sigma$ and matrices $A,B,C$ such that
+\[
+ S=\Sigma\begin{pmatrix}A&B\\0&C\end{pmatrix}\Sigma^{-1}.
+\]
+\lead{Remark.}An irreducible matrix corresponds to a strongly connected graph. From any web page we can reach any other page using hyperlinks alone.
+\newpage
+\hypertarget{six}{}
+\lead{Definition \textup{[1].}}A matrix is \emph{primitive} if it has a power all of whose entries are strictly positive.
+
+\lead{Definition \textup{[2].}}For a matrix $A$, we write $\sigma(A)$ for its spectrum, the set of its complex eigenvalues. The spectral radius $r(A)$ of $A$ is $\max_{\lambda\in\sigma(A)}|\lambda|$.
+
+An eigenvalue $\lambda$ of $A$ is \emph{simple} if $dim(Ker(A-\lambda Id))=1$. It is \emph{dominant} if $\forall\alpha\in\sigma(A)\setminus\{\lambda\}$, we have $|\lambda|>|\alpha|$.
+
+\subsection{The problem of dead ends}
+\begin{center}
+\begin{tikzpicture}
+\node[page] (a) at (-1.05,3.55) {1};
+\node[page,draw=rust,fill=rust!6] (b) at (1.05,3.55) {2};
+\node[page] (c) at (0,1.8) {3};
+\node[page] (e) at (-1.05,0) {5};
+\node[page] (f) at (1.05,0) {6};
+\node[page] (d) at (0,-1.8) {4};
+\draw[link] (a)--(b);\draw[both] (a)--(c);\draw[link] (c)--(b);
+\draw[link] (c)--(e);\draw[both] (d)--(e);\draw[both] (d)--(f);\draw[link] (e)--(f);
+\end{tikzpicture}
+\par{\small\sffamily\color{muted}A web with six pages}
+\end{center}
+\[
+\resizebox{.99\linewidth}{!}{$G'=\{\{1,2,3,4,5,6\},\{\{1,2\},\{1,3\},\{3,1\},\{3,2\},\{3,5\},\{4,5\},\{4,6\},\{5,4\},\{5,6\},\{6,4\}\}$}
+\]
+Proceeding as in the previous example, we readily obtain the adjacency matrix of $G'$.
+\[
+\begin{pmatrix}
+0&1&1&0&0&0\\
+0&0&0&0&0&0\\
+1&1&0&0&1&0\\
+0&0&0&0&1&1\\
+0&0&0&1&0&1\\
+0&0&0&1&0&0
+\end{pmatrix}
+\]
+All the entries in the second row of this matrix are zero because page 2 has no link to any other page.
+
+\newpage
+\begingroup
+\renewcommand{\arraystretch}{1.01}
+\setlength{\parskip}{4pt}
+Dividing the entries of each row by the number of ones in that row gives the matrix $S$.
+\[
+\linkmatrix{0}
+\]
+\lead{Remark.}The matrix $S$ is not the transpose of a stochastic matrix because one of its columns consists entirely of zeros.
+
+We now have to solve the system
+\begin{equation}\label{eq:dead}
+ \linkmatrix{0}\pv=\pv
+\end{equation}
+Solving this system, we find that $\displaystyle\pv$ is collinear with $\displaystyle\sv$.
+
+We observe that the calculated values of $PR(1)$, $PR(2)$ and $PR(3)$ are all zero. Yet pages 1, 2 and 3 receive links from other pages, so we would not expect their importance to be zero. The problem arises because page 2 passes no importance on to any other page. Recursively, this also gives a $PR$ value of zero to pages pointing to page 2.
+
+This is the problem of \emph{dead ends}. If a web contains pages with no outgoing links, the importance of some pages tends to zero as we iterate the ranking procedure. These can include pages that are not themselves dead ends.
+
+Our first idea is to modify $S$ by replacing each zero column with a column whose entries are all $\frac{1}{N}$, here $\frac{1}{6}$. This gives the new matrix
+\[
+ S=\linkmatrix{\sixth}.
+\]
+\endgroup
+
+\newpage
+This time $S$ is the transpose of a stochastic matrix. Substituting the new $S$ into equation~\eqref{eq:dead}, we find that the solution is still collinear with $\displaystyle\sv$.
+
+Although the modified matrix $S$ is stochastic, we still cannot reach pages 1, 2 or 3 from pages 4, 5 or 6. In other words, the graph is reducible and the associated matrix is therefore reducible.
+
+\subsection{Reducibility of the matrix \texorpdfstring{$S$}{S}}
+We now introduce the Perron--Frobenius theorem, which allows us to find the eigenvector that solves our problem.
+
+\lead{Perron--Frobenius theorem \textup{[3].}}Let $A=(a_{ij})_{1\leq i,j\leq n}\in\mathcal{M}_n(\mathbb{R})$ be a matrix and let $r=r(A)$ be its spectral radius.
+\begin{enumerate}
+\item \emph{Perron.} Suppose that $A$ is primitive. Then $r>0$, $r$ is a dominant, simple eigenvalue of $A$, and there exists a unique strictly positive vector $x^+$ such that $Ax^+=x^+$ and $\norm{x^+}_1=1$.
+\item \emph{Frobenius.} Suppose that $A$ is irreducible. Then $r>0$, $r$ is a simple eigenvalue of $A$, and there exists a unique strictly positive vector $x^+$ such that $Ax^+=x^+$ and $\norm{x^+}_1=1$.
+\end{enumerate}
+The eigenvector $x^+$ is called the \emph{Perron--Frobenius vector}. We use this theorem to prove the following propositions.
+
+\lead{Proposition 1.}Let $P$ be a stochastic matrix. Then $P$ has eigenvalue $1$ with associated eigenvector $(1,\ldots,1)$.
+
+\emph{Proof.} Let $P=(p_{ij})\in\mathcal{M}_n(\mathbb{R})$ be a stochastic matrix. By definition,
+\[
+ \forall i,j=\{1,\ldots,n\},\qquad p_{ij}>0,
+\]
+\[
+ \forall i=\{1,\ldots,n\},\qquad \sum_{j=1}^n p_{ij}=1.
+\]
+Let $U=(1,\ldots,1)$. Multiplying $P$ by the vector $U$ gives the vector $(1,\ldots,1)$, since each entry of the resulting vector is the sum of one row of the stochastic matrix. By the defining property of a stochastic matrix, each row sums to $1$. Hence $PU=U$. It follows that $1$ is indeed an eigenvalue of $P$, with associated eigenvector $(1,\ldots,1)$.\hfill$\square$
+
+\newpage
+\lead{Corollary 1.}Let $P$ be a stochastic matrix. Then $P^T$ has eigenvalue $1$.
+
+The preceding proposition tells us that the spectral radius of $P^T$ is $1$, since $\norm{P^T}=1$.
+
+\lead{Proposition 2.}Let $P$ be an irreducible stochastic matrix. The eigenspace $Ker(P-Id)$ has dimension $1$ and is spanned by a vector with strictly positive coordinates.
+
+\emph{Proof.} By Proposition 1, since $P$ is a stochastic matrix, it has $1$ as a simple eigenvalue. We may therefore apply the Perron--Frobenius theorem. Since $P$ is irreducible, there exists a unique strictly positive eigenvector, which spans $Ker(P-id)$. This proves the proposition.\hfill$\square$
+
+Proposition 2 thus guarantees the existence and uniqueness of an eigenvector of an irreducible stochastic matrix, all of whose coordinates are strictly positive. To obtain an irreducible matrix from $S$ while preserving the importance of the pages, we replace $S$ by
+\begin{equation}\label{eq:damp}
+ T=(1-\alpha)S+\alpha J
+\end{equation}
+where $J$ is an $N\times N$ \emph{perturbation matrix} whose entries are all $\frac{1}{N}$, and $\alpha$ is a real parameter in the interval $]0,1[$.
+
+The parameter $(1-\alpha)$ is the \emph{damping factor}. It represents the probability that, at any given moment, the surfer continues to visit pages linked to those already visited. We assume that the surfer continues until reaching a page with no outgoing links. The matrix $T$ assigns this page a weight of $\frac{\alpha}{N}$. In this sense, such a page is connected to every page on the web, whether or not a hyperlink exists. Its importance is therefore nonzero, resolving the problem of dead ends.
+
+\lead{Remark.}All entries of $T$ are strictly positive, so $T$ is primitive. Every primitive matrix is irreducible. The converse is false.
+
+By equation~\eqref{eq:damp}, replacing $S$ by $T$ amounts to modifying the vector $\prvec$ as follows.
+\[
+ \forall i\in[1,N],\quad PR'(i)=(1-\alpha)\sum_{j\neq i}(\ind_{j\to i})_{i,j}\frac{PR(j)}{d(j)}+\frac{\alpha}{N}
+\]
+\[
+ S\cdot\prvec=T\cdot(PR'(1),PR'(2),\ldots PR'(N))^T
+\]
+The matrix $T$ is stochastic and primitive. By the Perron--Frobenius theorem, there is a unique invariant probability measure with strictly positive entries. This vector determines the ranking of the system.
+
+\newpage
+\subsection*{Applying the transformation to Example II}
+We apply equation~\eqref{eq:damp} to Example II. When $\alpha=0.15$, we obtain
+\[
+\renewcommand{\arraystretch}{1.33}
+ T=\begin{pmatrix}
+\prob&\prob&\tfrac{37}{120}&\prob&\prob&\prob\\
+\nine&\prob&\tfrac{37}{120}&\prob&\prob&\prob\\
+\nine&\prob&\prob&\prob&\prob&\prob\\
+\prob&\prob&\prob&\prob&\nine&\tfrac{7}{8}\\
+\prob&\prob&\tfrac{37}{120}&\nine&\prob&\prob\\
+\prob&\prob&\prob&\nine&\nine&\prob
+\end{pmatrix}
+\]
+and find that the solution is collinear with
+$\displaystyle\begin{pmatrix}5.1705\\7.3679\\5.7412\\34.8704\\19.9904\\26.8596\end{pmatrix}$.
+This gives the following ranking.
+\begin{center}
+\begin{tabular}{lrrrrrr}\toprule
+Page &1&2&3&4&5&6\\\midrule
+Ranking given by the value of $PR$&6&4&5&1&3&2\\\bottomrule
+\end{tabular}
+\end{center}
+\lead{Remark.}Pages 1, 2 and 3 have much lower scores than pages 4, 5 and 6. This is not a computational error. There is no link from $\{4,5,6\}$ to $\{1,2,3\}$. The importance of pages 1, 2 and 3 is therefore calculated from those three pages alone, whereas the importance of pages 4, 5 and 6 is calculated from all the pages.
+
+\hypertarget{general}{}
+\section{General case. Modelling a web of \texorpdfstring{$n$}{n} pages}
+\subsection{Approximating the solution of a large web system}
+Suppose we now have $n$ web pages to rank, where $n$ is finite but very large. In other words, given a directed graph, we wish to order its $n$ vertices by relevance and importance.
+
+In this case $d_1,\ldots,d_n$ satisfy
+\[
+ \sum_i d_i\leq n(n-1)
+\]
+\[
+ \forall i\in\{1,\ldots,n\},\ d_i\in\{1,\ldots,n-1\}.
+\]
+A directed graph with $n$ vertices has at most $n(n-1)$ edges. A web of $n$ pages thus contains at most $n(n-1)$ links, and any page $i$ points to at most $(n-1)$ pages.
+
+To compute the ranking, we count $d_1,\ldots,d_n$ and set up a linear system.
+
+\newpage
+\subsection*{The linear system and its matrix form}
+\begingroup
+\renewcommand{\arraystretch}{1.48}
+\setlength{\arraycolsep}{4.2pt}
+\[
+\left\{\begin{array}{@{}l l c l l@{}}
+\pcell{2}{1}&+\pcell{3}{1}&+\ldots&+\pcell{n}{1}&=PR(1)\\
+\pcell{1}{2}&+\pcell{3}{2}&+\ldots&+\pcell{n}{2}&=PR(2)\\
+&&\vdots&&\\
+\pcell{1}{n}&+\pcell{2}{n}&+\ldots&+\frac{PR(n-1)}{d_{n-1}}\ind_{(n-1)\to n}&=PR(n)
+\end{array}\right.
+\]
+\endgroup
+We can therefore write this system of equations in the following form.
+\begin{center}
+\begingroup
+\setlength{\arraycolsep}{4.6pt}
+\renewcommand{\arraystretch}{1.42}
+\resizebox{.998\linewidth}{!}{$\displaystyle
+\underbrace{\begin{pmatrix}
+0&\scell{2}{1}&\scell{3}{1}&\ldots&\scellprev{1}&\scell{n}{1}\\
+\scell{1}{2}&0&\scell{3}{2}&\ldots&\scellprev{2}&\scell{n}{2}\\
+\scell{1}{3}&\scell{2}{3}&0&\ldots&\scellprev{3}&\scell{n}{3}\\
+\vdots&\vdots&\vdots&&\vdots&\vdots\\
+\scell{1}{n}&\scell{2}{n}&\scell{3}{n}&\ldots&\scellprev{n}&0
+\end{pmatrix}}_{\text{Matrix }S}
+\nv=\nv
+$}
+\endgroup
+\end{center}
+We replace the matrix $S$ by the matrix $T$ defined in equation~\eqref{eq:damp}. Solving the system amounts to finding the eigenvector of $T$ associated with eigenvalue $1$. Since the matrix is of size $N\times N$, where $N$ is large, the eigenvector we seek is the solution of a linear system with several billion unknowns. Solving it directly is inefficient.
+
+We therefore approximate the solution by iteration. We choose any vector $x_0$ whose entries are strictly positive and define the sequence $x_{k+1}=Tx_k$.
+
+\lead{Theorem \textup{[4].}}Let $A$ be a primitive matrix with spectral radius $r$. Then the sequence $\big((\frac{1}{r}\cdot A)^m\big)_m$ converges. Its limit is a strictly positive matrix whose columns all lie on the line that forms the eigenspace of $A$ associated with $r$.
+
+We apply this theorem to the transpose of a primitive stochastic matrix, namely the matrix $T$.
+
+\lead{Proposition 3.}The normalised sequence $\eigen$ converges to an eigenvector of $T$ associated with eigenvalue $1$, all of whose coordinates are strictly positive.
+
+\emph{Proof.} Let $L$ denote the eigenvector of $T$ associated with eigenvalue $1$. Since $T$ is primitive, $L$ is strictly positive. By the preceding theorem, $T^k$ converges to a matrix in which every row is the unique stationary distribution $L$. In particular, the distribution of $\eigen$ converges to $L$ independently of the initial distribution. Thus, for any initial distribution $x_0$ and the sequence defined by $x_{k+1}=Tx_k$, the normalised sequence $\eigen$ converges to the strictly positive vector $L$, as required.\hfill$\square$
+
+\newpage
+By Proposition 3, the sequence $\eigen$ converges to the eigenvector of the matrix $T$ associated with eigenvalue $1$. This is the solution we seek.
+
+Since the matrix $T$ is primitive, the rate of convergence of this iteration is of order $(1-\alpha)^n$.
+
+Google used $\alpha=0.15$ because convergence slows considerably when $\alpha$ is close to $0$, that is, when $1-\alpha$ is close to $1$.
+
+\subsection{Implementation of the algorithm}
+We now implement this system as an algorithm. We begin by constructing a stochastic matrix that represents the pages of the web and the relationships between them given by the system of equations~\eqref{eq:share}. The following algorithm constructs such a stochastic matrix.
+
+\algo{1}{Constructing a stochastic matrix representing a web}
+\textbf{Input}\quad $N$ an integer, $p$ a float, $p\in ]0,1[$\hfill\texttt{/* $p$ is a probability */}\\
+\textbf{Output}\quad Stochastic matrix $S$
+\begin{tabbing}
+\hspace{1.7em}\=\hspace{1.7em}\=\hspace{1.7em}\=\kill
+$S:=N\times N$ zero matrix\\
+$r:=0$\\
+\textbf{for} $i=0\to N-1$ \textbf{do}\\
+\>\textbf{for} $j=0\to N-1$ \textbf{do}\\
+\>\>\textbf{if} $j=i$ \textbf{then}\\
+\>\>\>\textbf{continue}\\
+\>\>$r:=$ random value between $0$ and $1$\\
+\>\>\textbf{if} $r\leq p$ \textbf{then}\\
+\>\>\>$S(j,i):=1$\\
+\>Divide all entries of column $i$ of $S$ by the $1$-norm of that column\\
+\textbf{return} $S$
+\end{tabbing}
+{\color{hair}\hrule}
+\medskip
+Having constructed the stochastic matrix $S$, we replace it by the matrix $T$ defined in equation~\eqref{eq:damp}. This avoids the problem of dead ends throughout the web and ensures that the matrix is primitive and hence irreducible.
+
+It remains to approximate the eigenvector of the matrix $T$. We take the initial vector
+\[
+ x_0=\left(\frac{1}{N},\ldots,\frac{1}{N}\right)^T.
+\]
+The following algorithm gives the solution.
+
+\newpage
+\algo{2}{Computing the eigenvector of a strictly positive matrix}
+\textbf{Input}\quad $S$ a stochastic matrix, $\alpha$ a float, $\alpha\in ]0,1[$\hfill\texttt{/* $\alpha$ is a parameter */}\\
+\textbf{Output}\quad Vector $x$
+\begin{tabbing}
+\hspace{1.7em}\=\hspace{1.7em}\=\kill
+$N:=$ number of rows of $S$\\
+$J:=$ an $N\times N$ matrix whose entries are all $\frac{1}{N}$\\
+$T:=(1-\alpha)S+\alpha J$\\
+$x:=$ an $N\times 1$ vector whose entries are all $\frac{1}{N}$\\
+\textbf{for} $i=1\to100000$ \textbf{do}\\
+\>\textbf{if} $\norm{Tx-x}\leq10^{-8}$ \textbf{then}\\
+\>\>\textbf{break}\\
+\>\textbf{else}\\
+\>\>$\displaystyle x:=\frac{Tx}{\norm{Tx}}$\\
+\textbf{return} $x$
+\end{tabbing}
+{\color{hair}\hrule}
+\smallskip
+Google's search engine covers billions of web pages ($N\sim4.65$ billion according to Google at the time of the report). A laptop cannot handle such a large number of pages. The complexity of constructing an $N\times N$ stochastic matrix using our algorithm is $O(N^2)$. On the laptop we used, we could not simulate a matrix of size $N>40000$.
+
+We tested the algorithm with $N=10000$ and probability $p=0.15$. Computing the eigenvector took approximately $3.11$ seconds.
+
+\subsection{Rate of convergence}
+We now study the rate of convergence of $(x_k)_k$. By definition, we must find a constant $C$ such that
+\[
+ \lim_{k\to\infty}\frac{\norm{x^{k+1}-x^*}}{\norm{x^k-x^*}}=C.
+\]
+Here $x^*$ is the eigenvector of the matrix $T$ associated with eigenvalue $1$. The initial vector $x_0$ can be written in the form $x_0=c_1v_1+c_2v_2+\cdots+c_nv_n$, where $c_i\in\mathbb{R}$ and $v_i$ denotes the eigenvector associated with eigenvalue $\lambda_i$, $\forall i\in[1,n]$.
+
+Assuming that $1=\lambda_1>\lambda_2\geq\cdots\geq\lambda_n$, we obtain
+\[
+\begin{aligned}
+ x_1=Tx_0&=T(c_1v_1+c_2v_2+\cdots+c_nv_n)\\
+ &=c_1Tv_1+c_2Tv_2+\cdots+c_nTv_n\\
+ &=c_1\lambda_1v_1+c_2\lambda_2v_2+\cdots+c_n\lambda_nv_n.
+\end{aligned}
+\]
+By recursion, $x_k=T^kx_0=c_1\lambda_1^kv_1+c_2\lambda_2^kv_2+\cdots+c_n\lambda_n^kv_n$. Since $\lambda_1=1$, we have $x_k=c_1v_1+c_2\lambda_2^kv_2+\cdots+c_n\lambda_n^kv_n$.
+
+\newpage
+We have
+\[
+ \frac{\norm{x^{k+1}-x^*}}{\norm{x^k-x^*}}
+ =\frac{\norm{x^{k+1}-c_1v_1}}{\norm{x^k-c_1v_1}}
+ =\frac{\norm{c_2\lambda_2^{k+1}v_2+\cdots+c_n\lambda_n^{k+1}v_n}}
+ {\norm{c_2\lambda_2^kv_2+\cdots+c_n\lambda_n^kv_n}}.
+\]
+Since $1>\lambda_2\geq\cdots\geq\lambda_n$, we obtain $C\in ]0,1[$. By definition, the convergence is linear.
+
+\hypertarget{end}{}
+\section{Conclusion}
+In summary, to rank a web of $N$ pages using PageRank, we work with the adjacency matrix of the corresponding graph with $N$ vertices.
+
+First we divide the entries of each row by the number of ones in that row. This gives the matrix $S$. To compute the ranking, we then replace $S$ by
+\[
+ T=(1-\alpha)S+\alpha J.
+\]
+By definition, all the entries of $T$ are positive. Thus $T$ is primitive and therefore irreducible. By the Perron--Frobenius theorem, $T$ has a unique invariant measure whose entries are all strictly positive. This vector gives the ranking of the web pages.
+
+An efficient way to find the invariant measure of $T$ is to approximate it recursively instead of solving the linear system directly. The properties of eigenvectors allow us to carry out this procedure and obtain the solution.
+
+PageRank was the earliest algorithm Google used to rank web pages. It is now one of several ranking methods. An advantage of PageRank is that the algorithm is static and independent of the search query. The PageRank values of all pages can be computed offline. This reduces the computational work required for an online search and considerably shortens response times.
+
+There are also clear limitations. Older pages tend to rank higher than newer ones because even high-quality new pages have attracted few incoming links. For example, PageRank appears to favour Wikipedia pages. There are many internal links between Wikipedia pages, and many external pages also point to Wikipedia.
+
+It is also easy to manipulate the algorithm. To increase the importance of particular pages, one can create otherwise useless \emph{zombie pages} and insert links from those pages to the target pages. This increases the importance of the target pages.
+
+\newpage
+\hypertarget{python}{}
+\section{Appendix}
+\lstset{language=Python,basicstyle=\ttfamily\linespread{1}\fontsize{9.5}{11.5}\selectfont,
+keywordstyle=\color{ink}\bfseries,commentstyle=\color{teal},stringstyle=\color{rust},
+showstringspaces=false,columns=fullflexible,keepspaces=true,upquote=true,
+frame=lines,framerule=.5pt,rulecolor=\color{hair},framesep=6pt,aboveskip=10pt,belowskip=7pt}
+\begin{lstlisting}
+import numpy as np
+import matplotlib.pyplot as plt
+import random
+import time
+
+def MS(N,p):  # Construct a stochastic matrix.
+    # p is the probability that page i links to page j.
+    S = np.zeros((N,N))
+    for i in range(N):
+        for j in range(N):
+            if j == i:
+                continue  # No page links to itself.
+            r = random.random()
+            if r<=p:
+                S[j,i] = 1  # Page i links to page j.
+        S[:,i] /= sum(S[:,i])  # Normalise each column.
+    return S
+
+def MP(N):  # Construct a perturbation matrix.
+    return np.ones((N,N))/N
+
+def MT(S,J,alpha):  # Construct the matrix T defined above.
+    return (1-alpha)*S+alpha*J
+
+def vp(S,alpha):
+    # Approximate the eigenvector associated with eigenvalue 1.
+    N = len(S)  # Size of the matrix S.
+    J = MP(N)
+    T = MT(S,J,alpha)
+    x = np.ones(N)/N  # Initial vector x_0.
+    xx = []  # Record the iteration index.
+    yy = []  # Record the error to study convergence.
+    for i in range(100000):
+        norm = np.linalg.norm(np.dot(T,x)-x)
+        if norm <= 1e-8:  # Convergence criterion.
+            break
+        else:
+            x = np.dot(T,x)/sum(np.dot(T,x))
+            xx.append(i)
+            yy.append(norm)
+    return x,xx,yy
+
+for N in (100,1000,10000):  # Matrix size.
+    S = MS(N,0.15)  # Stochastic matrix.
+    T1 = time.time()  # Start timing the operation.
+    x,xx,yy = vp(S,0.15)
+    T2 = time.time()
+    plt.title('Rate of convergence',size = 20)
+    plt.xlabel("Number of iterations")
+    plt.ylabel('Error')
+    plt.semilogy(xx,yy,label='$N = {N}$'.format(N=N))
+    plt.legend()
+    print('This operation takes %s second when size is %s' % (T2 - T1,N))
+\end{lstlisting}
+\newpage
+\subsection*{Output}
+{\small\ttfamily
+This operation takes 0.0011539459228515625 second when size is 100\\
+This operation takes 0.0332949161529541 second when size is 1000\\
+This operation takes 3.2371082305908203 second when size is 10000\par}
+\begin{center}
+{\sffamily\bfseries\color{ink}Rate of convergence\par}
+\begin{tikzpicture}[font=\sffamily\small]
+\node[inner sep=0pt] (plot) {\includegraphics[page=17,trim=124bp 150bp 108bp 404bp,clip,width=.80\linewidth]{PageRank-FR.pdf}};
+\node[rotate=90,left=0pt,anchor=south] at ([xshift=-3pt]plot.west) {Error};
+\node[anchor=north] at ([xshift=12pt]plot.south) {Number of iterations};
+\end{tikzpicture}
+\end{center}
+\section*{References}
+\begingroup
+\small
+\begin{enumerate}[label={[\arabic*]},leftmargin=2em,itemsep=5pt]
+\item B. Bekka. \emph{The Perron--Frobenius Theorem, Markov Chains and a Famous Search Engine}. 2007.
+\item B. Bekka. \emph{The Perron--Frobenius Theorem, Markov Chains and a Famous Search Engine}. 2007.
+\item B. Bekka. \emph{The Perron--Frobenius Theorem, Markov Chains and a Famous Search Engine}. 2007.
+\item Wikipedia (French edition). \emph{Matrix with Positive Entries}.
+\item Wikipedia (French edition). \emph{PageRank}.
+\item Wikipedia (French edition). \emph{Rate of Convergence}.
+\item BibMath. \emph{The Perron--Frobenius Theorem}.
+\item S. \"Ozda\c{s}. \emph{Link Analysis: PageRank III}. 2018.
+\item Bilibili. \url{https://www.bilibili.com/video/BV1m4411P76G}
+\item L. Soulier. \emph{Information Retrieval and Natural Language Processing}. LIP6, 2021. \emph{Information Retrieval -- Web Search}.
+\end{enumerate}
+\endgroup
+
+\ifdefined\EnglishOnly\else
+\clearpage
+\includepdf[pages=-,fitpaper=true,pagecommand={\thispagestyle{empty}},addtotoc={1,section,1,Original French report,froriginal}]{PageRank-FR.pdf}
+\fi
+\end{document}
