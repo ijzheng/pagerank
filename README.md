@@ -1,4 +1,4 @@
-# A Study of the PageRank Algorithm (2021.12)
+# Computing PageRank with Markov Chains and Power Iteration (2021.12)
 
 **Minghe Zhang and Yijie Zheng**
 
