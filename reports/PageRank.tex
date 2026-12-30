@@ -12,7 +12,7 @@
 \definecolor{muted}{HTML}{445B6D}
 \definecolor{hair}{HTML}{C8D7DB}
 \definecolor{rust}{HTML}{AE4D21}
-\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Minghe Zhang and Yijie Zheng},pdftitle={A Study of the PageRank Algorithm},pdfsubject={PageRank, Markov chains and power iteration}]{hyperref}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal,pdfauthor={Minghe Zhang and Yijie Zheng},pdftitle={A Study of the PageRank Algorithm (2021.12)},pdfsubject={PageRank, Markov chains and power iteration}]{hyperref}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5.8pt plus 1pt minus 1pt}
 \linespread{1.075}
@@ -68,14 +68,15 @@
 \setlength{\abovedisplayskip}{7pt}
 \setlength{\belowdisplayskip}{7pt}
 \thispagestyle{opening}
-\pdfbookmark[0]{A Study of the PageRank Algorithm}{english}
+\newcommand{\projectdate}{\hfill{\sffamily\bfseries\fontsize{13}{16}\selectfont\color{teal}2021.12}}
+\pdfbookmark[0]{A Study of the PageRank Algorithm (2021.12)}{english}
 {\sffamily\bfseries\small\color{teal}\MakeUppercase{Computer algebra}\quad / \quad\MakeUppercase{Master's project report}\par}
 \vspace{4pt}
 \ifdefined\EnglishOnly
-{\sffamily\bfseries\fontsize{24}{34}\selectfont\color{ink}A Study of the PageRank Algorithm\par}
+{\sffamily\bfseries\fontsize{22}{34}\selectfont\color{ink}A Study of the PageRank Algorithm\projectdate\par}
 {\sffamily\large\color{muted}English translation\par}
 \else
-{\sffamily\bfseries\fontsize{30}{34}\selectfont\color{ink}PageRank\hspace{.27em}\raisebox{-3pt}{\includegraphics[height=25pt]{title-zh.pdf}}\par}
+{\sffamily\bfseries\fontsize{30}{34}\selectfont\color{ink}PageRank\hspace{.27em}\raisebox{-3pt}{\includegraphics[height=25pt]{title-zh.pdf}}\projectdate\par}
 {\sffamily\bfseries\large\color{ink}A Study of the PageRank Algorithm\par}
 \fi
 {\large Minghe Zhang \enspace and \enspace Yi{}jie Zheng\par}
