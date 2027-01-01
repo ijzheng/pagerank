@@ -2,7 +2,7 @@
 
 **Minghe Zhang and Yijie Zheng**
 
-Master’s project in Computer Algebra · UVSQ, Université Paris-Saclay
+M1 Applied Algebra project · UVSQ, Université Paris-Saclay
 
 [English translation (15 pages)](reports/PageRank-EN.pdf) · [French original (18 pages)](reports/PageRank-FR.pdf) · [Combined edition (33 pages)](reports/PageRank.pdf)
 
